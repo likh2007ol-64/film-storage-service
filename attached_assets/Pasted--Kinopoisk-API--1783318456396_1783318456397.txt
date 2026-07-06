@@ -1,0 +1,58 @@
+Привет! Переходим ко второму этапу: интеграция с Kinopoisk API и создание эндпоинта для сохранения фильмов в БД.
+
+У нас уже есть:
+- Проект Spring Boot 3.3.4 в папке films-service/
+- Таблица films (создана через Flyway)
+- Основной класс FilmsServiceApplication
+
+Теперь нужно реализовать:
+
+**1. Сущность Film (JPA)**
+Создай класс `Film` в пакете `com.example.films.entity` (или `model`) с аннотациями:
+- `@Entity`
+- `@Table(name = "films")`
+- Поля: id (Long, `@Id`, `@GeneratedValue(strategy = GenerationType.IDENTITY)`), filmId (Long, уникальное), filmName (String), year (Integer), rating (Double или BigDecimal), description (String).
+- Используй Lombok: `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Builder` (по желанию).
+
+**2. Репозиторий FilmRepository**
+В пакете `com.example.films.repository` создай интерфейс `FilmRepository`, расширяющий `JpaRepository<Film, Long>`. Добавь метод `Optional<Film> findByFilmId(Long filmId);` для проверки существования.
+
+**3. DTO для ответа Kinopoisk API**
+Изучи документацию: эндпоинт `GET /api/v2.2/films?page={page}&limit={limit}`.
+Ответ содержит поле `items` — массив фильмов. Создай DTO:
+- `KinopoiskResponse` — с полем `List<KinopoiskFilmDto> items`.
+- `KinopoiskFilmDto` — с полями: `filmId` (Long), `nameRu` (String), `year` (Integer), `rating` (Double или Float), `description` (String).
+Используй аннотации Jackson (`@JsonIgnoreProperties(ignoreUnknown = true)`, `@JsonProperty` при необходимости).
+
+**4. Бин RestTemplate**
+Создай конфигурационный класс `AppConfig` (или в основном классе) с методом `@Bean public RestTemplate restTemplate()`.
+
+**5. Сервис KinopoiskService**
+Создай класс `KinopoiskService` в пакете `com.example.films.service`:
+- Внедри `RestTemplate` и `FilmRepository`.
+- Добавь поле `apiKey` (читай из переменной окружения `KINOPOISK_API_KEY` или из `application.properties` с плейсхолдером).
+- Метод `public List<KinopoiskFilmDto> fetchFilms(int page, int limit)` — вызывает внешний API, формируя URL с параметрами и заголовком `X-API-KEY`.
+- Обработай возможные ошибки (например, через `try-catch` или `ResponseEntity`).
+
+**6. Контроллер FilmController**
+Создай класс `FilmController` в пакете `com.example.films.controller`:
+- Эндпоинт: `POST /api/v2/films`
+- Принимает параметры запроса: `@RequestParam(defaultValue = "1") int page`, `@RequestParam(defaultValue = "10") int limit`.
+- Внутри:
+  1. Вызвать `kinopoiskService.fetchFilms(page, limit)`.
+  2. Для каждого фильма проверить, существует ли уже запись в БД по `filmId` (используя `filmRepository.findByFilmId`).
+  3. Если не существует — создать `Film` и сохранить.
+  4. Вернуть список сохранённых фильмов (можно как DTO или как `Film`).
+
+**7. Обработка ошибок и логирование**
+Добавь базовое логирование (`@Slf4j`) в сервисы и контроллер. Если API вернул ошибку, возвращай соответствующий HTTP-статус (например, 500 или 400).
+
+**8. Проверка**
+После реализации запусти приложение и проверь, что эндпоинт доступен (можно через curl или встроенный браузер Replit). Убедись, что при вызове с реальным API-ключом фильмы сохраняются в БД.
+
+**Важно:**
+- Токен API должен храниться в секретах Replit (переменная окружения `KINOPOISK_API_KEY`). В `application.properties` можно указать `kinopoisk.api.key=${KINOPOISK_API_KEY:}`.
+- Не забудь добавить зависимость `spring-boot-starter-web` (уже есть) и при необходимости `jackson-databind` (уже включена).
+- Код должен быть чистым, с комментариями, где необходимо.
+
+Двигаемся поэтапно. Если возникнут вопросы — уточняй.
