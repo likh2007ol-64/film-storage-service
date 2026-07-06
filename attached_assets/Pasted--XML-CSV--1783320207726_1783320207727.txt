@@ -1,0 +1,65 @@
+Привет! Переходим к четвёртому этапу: генерация отчётов в форматах XML и CSV из данных, хранящихся в БД.
+
+У нас уже есть:
+- Сущность Film (entity)
+- Репозиторий FilmRepository
+- Сервис FilmService (с методом поиска)
+- Контроллеры (POST /api/v2/films и GET /api/films)
+- Тестовые данные в БД (8 фильмов) — оставляем для проверки отчётов.
+
+Теперь нужно реализовать генерацию отчётов, которые позже будем отправлять по email.
+
+**1. Добавить зависимости**
+В файл `pom.xml` добавь:
+- Для CSV: `opencsv` (версия 5.8 или последняя стабильная).
+- Для XML: `jackson-dataformat-xml` (версия 2.15.3 или последняя стабильная).
+Если не добавляли ранее, укажи их в `<dependencies>`.
+
+**2. Создать DTO для отчётов**
+Создай класс `FilmReportDto` в пакете `com.kinopoisk.filmsservice.dto`:
+- Поля: id, filmId, filmName, year, rating, description.
+- Добавь аннотации:
+  - Для CSV: `@CsvBindByName(column = "id")` и т.д.
+  - Для XML: `@JacksonXmlRootElement(localName = "film")`, `@JacksonXmlProperty`.
+- Используй Lombok: `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`.
+
+**3. Сервис ReportService**
+Создай класс `ReportService` в пакете `com.kinopoisk.filmsservice.service`:
+- Внедри `FilmRepository` (или `FilmService`).
+- Метод `public byte[] generateCsvReport()`:
+  - Получает все фильмы из БД (через `filmRepository.findAll()`).
+  - Преобразует в `List<FilmReportDto>`.
+  - Использует `StatefulBeanToCsv` из OpenCSV для записи в `ByteArrayOutputStream`.
+  - Возвращает массив байт (для отправки по email или скачивания).
+- Метод `public byte[] generateXmlReport()`:
+  - Получает все фильмы, преобразует в DTO.
+  - Использует `XmlMapper` из Jackson XML для сериализации списка в корневой элемент `<films>`.
+  - Возвращает массив байт.
+
+**4. Контроллер для получения отчётов (для тестирования)**
+Добавь эндпоинт `GET /api/reports` в новый или существующий контроллер:
+- Параметр: `@RequestParam String format` (допустимые значения: `csv`, `xml`).
+- Вызови соответствующий метод сервиса.
+- Верни ответ с заголовками:
+  - `Content-Disposition: attachment; filename=films.{format}`
+  - `Content-Type: text/csv` для CSV, `application/xml` для XML.
+- Тело ответа — массив байт.
+
+**5. Обработка ошибок и логирование**
+- Добавь `@Slf4j` в сервис и контроллер.
+- Если данных нет — возвращай пустой отчёт (только заголовки для CSV, или `<films/>` для XML).
+- Обработай исключения (IOException, CsvException и др.) и возвращай 500 с сообщением.
+- Добавь логирование начала и окончания генерации.
+
+**6. Тестирование**
+- Перезапусти приложение.
+- Проверь `GET /api/reports?format=csv` — должен скачиваться CSV-файл с вашими 8 фильмами.
+- Проверь `GET /api/reports?format=xml` — должен скачиваться XML-файл.
+- Убедись, что данные корректны, кириллица отображается правильно.
+
+**Важно:**
+- Код должен быть чистым, использовать стандартные библиотеки.
+- Оставь тестовые данные в БД — они пригодятся для проверки отчётов.
+- После этого этапа мы перейдём к отправке отчётов по email (5-й этап).
+
+Готов двигаться дальше.
