@@ -1,45 +1,47 @@
-# [Project name]
+# Films Service (Kinopoisk)
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Сервис для хранения информации о фильмах с последующей интеграцией с Kinopoisk API.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Workflow **"Films Service"** — запускает `cd films-service && mvn -q spring-boot:run` (порт 8080)
+- `cd films-service && mvn clean package -DskipTests` — сборка проекта
+- Required env (используются как значения по умолчанию, можно переопределить): `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` — либо просто отредактируйте `films-service/src/main/resources/application.properties`
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Java 17, Spring Boot 3.3.4, Maven
+- Spring Web, Spring Data JPA, Lombok
+- DB: PostgreSQL
+- Миграции: Flyway (`src/main/resources/db/migration`)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `films-service/` — корень Java/Maven проекта (отдельный от pnpm-воркспейса в корне репозитория — это Node.js шаблон, не используется этим этапом проекта)
+- `films-service/src/main/resources/application.properties` — настройки подключения к БД (шаблонные значения, замените на свои)
+- `films-service/src/main/resources/db/migration/V1__create_films_table.sql` — миграция, создающая таблицу `films`
+- `films-service/src/main/java/com/kinopoisk/filmsservice/FilmsServiceApplication.java` — точка входа Spring Boot приложения
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Проект собран как отдельный Maven-модуль `films-service/` вне pnpm workspace, так как основной шаблон репозитория — Node.js/TypeScript, а сервис по требованию — Java/Spring Boot.
+- Схемой БД управляет Flyway (`spring.jpa.hibernate.ddl-auto=validate`) — Hibernate не создаёт и не меняет таблицы автоматически.
+- Таблица `films`: `id` (PK), `film_id` (уникальный внешний ID из Kinopoisk), `film_name`, `year`, `rating`, `description`.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Этап 1 (текущий): базовый Spring Boot проект с подключением к PostgreSQL и миграцией Flyway для таблицы `films`. Следующие этапы: интеграция с Kinopoisk API, REST-контроллеры, отчёты, email-уведомления.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Пользователь пишет на русском языке — отвечать на русском.
+- Стек фиксирован: Spring Boot 3.x, Java 17, PostgreSQL, Flyway, Spring Data JPA, Lombok, Spring Web.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- В `application.properties` используются плейсхолдеры `${PGHOST:localhost}` и т.д. — если переменные окружения не заданы, используются дефолтные шаблонные значения (`localhost`, `postgres`/`postgres`, `films_db`). Замените на реальные данные вашей БД.
+- После изменений в Java-коде или миграциях перезапустите workflow "Films Service", чтобы увидеть изменения.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- См. skill `pnpm-workspace` — это описание относится только к остальной части монорепозитория (например, `artifacts/api-server`), не к `films-service/`.
