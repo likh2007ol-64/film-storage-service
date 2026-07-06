@@ -10,6 +10,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * JPA-сущность, отображающая таблицу films.
  */
@@ -31,7 +33,9 @@ public class Film {
 
     private Integer year;
 
-    private Double rating;
+    // BigDecimal, чтобы точно соответствовать колонке DECIMAL(3,1) в БД
+    // (Hibernate маппит Double на float8, что не совпадает с numeric при schema-validate).
+    private BigDecimal rating;
 
     private String description;
 }
