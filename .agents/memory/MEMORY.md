@@ -1,0 +1,1 @@
+- [OpenCSV HeaderColumnNameMappingStrategy column order](opencsv-header-column-order.md) — column-order comparator keys must be uppercase to match internal header storage, or ordering silently no-ops.
