@@ -3,10 +3,13 @@ package com.kinopoisk.filmsservice.controller;
 import com.kinopoisk.filmsservice.dto.KinopoiskFilmDto;
 import com.kinopoisk.filmsservice.entity.Film;
 import com.kinopoisk.filmsservice.repository.FilmRepository;
+import com.kinopoisk.filmsservice.service.FilmService;
 import com.kinopoisk.filmsservice.service.KinopoiskService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Контроллер для синхронизации фильмов с Kinopoisk API.
+ * Контроллер для синхронизации фильмов с Kinopoisk API и поиска фильмов в БД.
  */
 @Slf4j
 @RestController
@@ -24,10 +27,12 @@ public class FilmController {
 
     private final KinopoiskService kinopoiskService;
     private final FilmRepository filmRepository;
+    private final FilmService filmService;
 
-    public FilmController(KinopoiskService kinopoiskService, FilmRepository filmRepository) {
+    public FilmController(KinopoiskService kinopoiskService, FilmRepository filmRepository, FilmService filmService) {
         this.kinopoiskService = kinopoiskService;
         this.filmRepository = filmRepository;
+        this.filmService = filmService;
     }
 
     /**
@@ -77,6 +82,58 @@ public class FilmController {
             log.error("Ошибка при синхронизации фильмов с Kinopoisk API", ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Не удалось синхронизировать фильмы: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Поиск фильмов в БД с динамической фильтрацией, пагинацией и сортировкой.
+     *
+     * @param filmName  частичное совпадение по названию (опционально)
+     * @param year      точное совпадение по году (опционально)
+     * @param ratingFrom рейтинг от (опционально)
+     * @param ratingTo   рейтинг до (опционально)
+     * @param page      номер страницы, начиная с 0
+     * @param size      размер страницы
+     * @param sortBy    поле сортировки (id, filmId, filmName, year, rating)
+     * @param sortDir   направление сортировки (asc/desc)
+     */
+    @GetMapping("/api/films")
+    public ResponseEntity<?> searchFilms(@RequestParam(required = false) String filmName,
+                                          @RequestParam(required = false) Integer year,
+                                          @RequestParam(required = false) Double ratingFrom,
+                                          @RequestParam(required = false) Double ratingTo,
+                                          @RequestParam(defaultValue = "0") int page,
+                                          @RequestParam(defaultValue = "10") int size,
+                                          @RequestParam(defaultValue = "id") String sortBy,
+                                          @RequestParam(defaultValue = "asc") String sortDir) {
+        log.info("GET /api/films filmName={}, year={}, ratingFrom={}, ratingTo={}, page={}, size={}, sortBy={}, sortDir={}",
+                filmName, year, ratingFrom, ratingTo, page, size, sortBy, sortDir);
+
+        if (!filmService.isValidSortField(sortBy)) {
+            log.warn("Недопустимое поле сортировки: {}", sortBy);
+            return ResponseEntity.badRequest()
+                    .body("Недопустимое поле сортировки: " + sortBy + ". Допустимые значения: id, filmId, filmName, year, rating");
+        }
+
+        if (!"asc".equalsIgnoreCase(sortDir) && !"desc".equalsIgnoreCase(sortDir)) {
+            log.warn("Недопустимое направление сортировки: {}", sortDir);
+            return ResponseEntity.badRequest()
+                    .body("Недопустимое направление сортировки: " + sortDir + ". Допустимые значения: asc, desc");
+        }
+
+        if (ratingFrom != null && ratingTo != null && ratingFrom > ratingTo) {
+            log.warn("ratingFrom ({}) больше ratingTo ({})", ratingFrom, ratingTo);
+            return ResponseEntity.badRequest()
+                    .body("ratingFrom не может быть больше ratingTo");
+        }
+
+        try {
+            Page<Film> result = filmService.searchFilms(filmName, year, ratingFrom, ratingTo, page, size, sortBy, sortDir);
+            return ResponseEntity.ok(result);
+        } catch (Exception ex) {
+            log.error("Ошибка при поиске фильмов", ex);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Не удалось выполнить поиск фильмов: " + ex.getMessage());
         }
     }
 }

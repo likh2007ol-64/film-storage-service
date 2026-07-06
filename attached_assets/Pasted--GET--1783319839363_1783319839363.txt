@@ -1,0 +1,60 @@
+Привет! Переходим к третьему этапу: реализация GET-эндпоинта для поиска фильмов из базы данных с фильтрацией, пагинацией и сортировкой.
+
+У нас уже есть:
+- Сущность Film (пакет com.kinopoisk.filmsservice.entity)
+- Репозиторий FilmRepository (пакет com.kinopoisk.filmsservice.repository)
+- Контроллер FilmController (пакет com.kinopoisk.filmsservice.controller)
+- Сервис KinopoiskService для работы с внешним API
+
+Теперь нужно добавить:
+
+**1. Спецификация (Specification) для динамической фильтрации**
+- Создай класс `FilmSpecification` в пакете `com.kinopoisk.filmsservice.specification` (или внутри сервиса).
+- Реализуй статические методы для построения предикатов:
+  - `hasFilmName(String filmName)` – частичное совпадение (LIKE %...%).
+  - `hasYear(Integer year)` – точное совпадение.
+  - `hasRatingGreaterThanOrEqual(Double ratingFrom)` – рейтинг >=.
+  - `hasRatingLessThanOrEqual(Double ratingTo)` – рейтинг <=.
+- Комбинируй их в методе `buildSpecification` с использованием `Specification.where(...).and(...)`.
+
+**2. Метод в FilmRepository для поиска с пагинацией**
+- В `FilmRepository` добавь метод `Page<Film> findAll(Specification<Film> spec, Pageable pageable);` – он уже есть в JPA, просто используй его.
+
+**3. Сервис FilmService (или расширение существующего)**
+- Создай класс `FilmService` (или добавь методы в `KinopoiskService`, но лучше выделить отдельный сервис для работы с БД).
+- Внедри `FilmRepository`.
+- Метод `public Page<Film> searchFilms(String filmName, Integer year, Double ratingFrom, Double ratingTo, int page, int size, String sortBy, String sortDir)`:
+  - Построй `Specification` на основе переданных параметров (непустые).
+  - Создай `PageRequest` с сортировкой (если `sortBy` пустой – сортировка по `id` по умолчанию).
+  - Вызови `filmRepository.findAll(spec, pageable)` и верни результат.
+
+**4. Контроллер FilmController – новый GET-метод**
+- Добавь метод `@GetMapping("/api/films")` (или `/api/v2/films` – выбери один вариант, чтобы не конфликтовать с POST; я предлагаю `GET /api/films` для поиска, а `POST /api/v2/films` для сохранения).
+- Параметры запроса (все опциональные, с значениями по умолчанию):
+  - `filmName` – String, default null.
+  - `year` – Integer, default null.
+  - `ratingFrom` – Double, default null.
+  - `ratingTo` – Double, default null.
+  - `page` – Integer, default 0.
+  - `size` – Integer, default 10.
+  - `sortBy` – String, default "id" (или "rating").
+  - `sortDir` – String, default "asc" (возможные значения: "asc" / "desc").
+- Вызови сервис, верни `Page<Film>` (или обёрнутый в DTO ответ с метаданными пагинации).
+
+**5. Обработка ошибок и валидация**
+- Проверь, что `sortBy` соответствует полям сущности (например, `filmName`, `year`, `rating`). Если поле недопустимо – верни 400 с сообщением.
+- Если `ratingFrom` > `ratingTo` – тоже 400.
+- Добавь логирование вызова и результатов.
+
+**6. Тестирование**
+- После реализации перезапусти приложение.
+- Сначала добавь несколько фильмов через POST-эндпоинт (можно вручную, через curl или встроенный браузер, используя тестовые данные – например, напрямую через репозиторий, если API с заглушкой не работает).
+- Затем проверь GET-запросы с разными комбинациями параметров: только пагинация, фильтр по названию, по диапазону рейтинга, сортировка.
+- Убедись, что пагинация работает (проверь поля `totalPages`, `totalElements` и т.д.).
+
+**Важно:**
+- Используй `@Slf4j` для логирования.
+- Если параметры не переданы – возвращай все записи с пагинацией (без фильтров).
+- Старайся сохранить чистоту кода и структуру пакетов (`com.kinopoisk.filmsservice.*`).
+
+После завершения этого этапа у нас будет полноценный поиск с динамическими фильтрами. Двигаемся дальше – готовимся к генерации отчётов и отправке email.
