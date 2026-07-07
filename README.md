@@ -11,71 +11,60 @@
 
 ---
 
-## Быстрый запуск через Docker
+## Настройка переменных окружения
 
-### 1. Клонировать репозиторий
-
-```bash
-git clone <ваш-репозиторий>
-cd <папка-проекта>
-```
-
-### 2. Создать файл `.env` на основе примера
-
-```bash
-cp .env.example .env
-```
-
-Откройте `.env` и заполните реальными значениями:
+Создайте в корневой папке проекта файл `.env` (без расширения) и вставьте в него следующий текст:
 
 ```env
-POSTGRES_DB=films_db
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-
-KINOPOISK_API_KEY=ваш_ключ_kinopoisk
-
+KINOPOISK_API_KEY=ваш_ключ_здесь
 MAIL_HOST=smtp.rambler.ru
 MAIL_PORT=587
 MAIL_USERNAME=ваш_логин@rambler.ru
-MAIL_PASSWORD=ваш_пароль
+MAIL_PASSWORD=ваш_пароль_здесь
 ```
 
-### 3. Собрать JAR-файл
+Замените значения на свои реальные данные:
 
-```bash
-cd films-service
-mvn clean package -DskipTests
-cd ..
-```
+- **`KINOPOISK_API_KEY`** — получите на [kinopoiskapiunofficial.tech](https://kinopoiskapiunofficial.tech) после регистрации.
+- **`MAIL_HOST`** — SMTP-сервер вашего почтового провайдера (например, `smtp.gmail.com` или `smtp.rambler.ru`).
+- **`MAIL_PORT`** — обычно `587` (или `465` для SSL).
+- **`MAIL_USERNAME`** — ваш полный email-адрес.
+- **`MAIL_PASSWORD`** — пароль от почты (для Gmail используйте пароль приложения).
 
-### 4. Запустить сервис
+Сохраните файл. Теперь сервис будет использовать эти настройки при запуске.
 
-```bash
-docker-compose up -d
-```
+---
 
-Docker поднимет два контейнера: **PostgreSQL** и **films-service** (порт 8080).
+## Быстрый запуск (через Docker)
 
-### 5. Проверить работу
+1. **Установите [Docker Desktop](https://www.docker.com/products/docker-desktop/).**
 
-```bash
-curl http://localhost:8080/api/films?page=0&size=5
-```
+2. **Клонируйте репозиторий:**
 
-Или откройте в браузере: [http://localhost:8080/api/films?page=0&size=5](http://localhost:8080/api/films?page=0&size=5)
+   ```bash
+   git clone https://github.com/likh2007ol-64/film-storage-service.git
+   cd film-storage-service
+   ```
 
-### 6. Остановить сервис
+3. **Создайте файл `.env` и заполните его секретами** (см. раздел «Настройка переменных окружения» выше).
 
-```bash
-docker-compose down
-```
+4. **Запустите сервис одной командой:**
 
-Чтобы также удалить данные БД:
+   ```bash
+   docker-compose up -d
+   ```
 
-```bash
-docker-compose down -v
-```
+   Docker автоматически поднимет два контейнера: **PostgreSQL** и **films-service**.
+
+5. **Проверьте работу:**
+
+   [http://localhost:8080/api/films?page=0&size=5](http://localhost:8080/api/films?page=0&size=5)
+
+6. **Остановите сервис:**
+
+   ```bash
+   docker-compose down
+   ```
 
 ---
 
@@ -83,7 +72,7 @@ docker-compose down -v
 
 ### Синхронизация фильмов с Kinopoisk
 
-```bash
+```
 POST /api/v2/films?page=1&limit=10
 ```
 
@@ -91,44 +80,27 @@ POST /api/v2/films?page=1&limit=10
 
 ### Поиск фильмов
 
-```bash
+```
 GET /api/films
 GET /api/films?filmName=Матрица&sortBy=rating&sortDir=desc
 GET /api/films?year=1999&ratingFrom=8.0&ratingTo=10.0&page=0&size=5
 ```
 
-Параметры: `filmName`, `year`, `ratingFrom`, `ratingTo`, `page` (от 0), `size`, `sortBy` (id/filmId/filmName/year/rating), `sortDir` (asc/desc).
+Параметры: `filmName`, `year`, `ratingFrom`, `ratingTo`, `page` (от 0), `size`, `sortBy` (id / filmId / filmName / year / rating), `sortDir` (asc / desc).
 
 ### Скачать отчёт
 
-```bash
+```
 GET /api/reports?format=csv
 GET /api/reports?format=xml
 ```
 
 ### Отправить отчёт на email
 
-```bash
+```
 POST /api/reports/send?email=you@example.com&format=csv
 POST /api/reports/send?email=you@example.com&format=xml
 ```
-
----
-
-## Переменные окружения
-
-| Переменная          | Описание                        | По умолчанию  |
-|---------------------|---------------------------------|---------------|
-| `POSTGRES_DB`       | Имя базы данных                 | `films_db`    |
-| `POSTGRES_USER`     | Пользователь PostgreSQL         | `postgres`    |
-| `POSTGRES_PASSWORD` | Пароль PostgreSQL               | `postgres`    |
-| `KINOPOISK_API_KEY` | Ключ API Kinopoisk              | —             |
-| `MAIL_HOST`         | SMTP-хост                       | —             |
-| `MAIL_PORT`         | SMTP-порт                       | `587`         |
-| `MAIL_USERNAME`     | Логин SMTP                      | —             |
-| `MAIL_PASSWORD`     | Пароль SMTP                     | —             |
-
-> `KINOPOISK_API_KEY` и SMTP-параметры опциональны: сервис стартует без них, но соответствующие эндпоинты вернут ошибку.
 
 ---
 
@@ -144,4 +116,5 @@ films-service/          — Java/Maven проект (Spring Boot)
 Dockerfile              — сборка Docker-образа
 docker-compose.yml      — оркестрация (app + PostgreSQL)
 .env.example            — шаблон переменных окружения
+.env                    — ваши реальные секреты (не коммитится в Git)
 ```
