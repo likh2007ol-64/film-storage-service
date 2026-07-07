@@ -10,7 +10,7 @@ name = "API Server"
 paths = ["/api"]
 
 [services.development]
-run = "pnpm --filter @workspace/api-server run dev"
+run = "cd /home/runner/workspace/films-service && mvn -q spring-boot:run"
 
 [services.production]
 

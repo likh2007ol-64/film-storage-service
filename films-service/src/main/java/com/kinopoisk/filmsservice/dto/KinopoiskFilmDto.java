@@ -15,18 +15,31 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class KinopoiskFilmDto {
 
-    @JsonProperty("filmId")
+    @JsonProperty("kinopoiskId")
     private Long filmId;
 
     @JsonProperty("nameRu")
     private String nameRu;
 
+    @JsonProperty("nameEn")
+    private String nameEn;
+
+    @JsonProperty("nameOriginal")
+    private String nameOriginal;
+
     @JsonProperty("year")
     private Integer year;
 
-    @JsonProperty("rating")
+    @JsonProperty("ratingKinopoisk")
     private Double rating;
 
     @JsonProperty("description")
     private String description;
+
+    public String getEffectiveName() {
+        if (nameRu != null && !nameRu.isBlank()) return nameRu;
+        if (nameEn != null && !nameEn.isBlank()) return nameEn;
+        if (nameOriginal != null && !nameOriginal.isBlank()) return nameOriginal;
+        return null;
+    }
 }

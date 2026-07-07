@@ -76,7 +76,8 @@ public class EmailService {
             String filename = "films." + format.toLowerCase();
 
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(mailUsername);
             helper.setTo(recipientEmail);
             helper.setSubject("Film Report");
             helper.setText("Please find attached the film report in " + format + " format.");

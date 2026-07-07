@@ -59,6 +59,12 @@ public class FilmController {
                     continue;
                 }
 
+                String filmName = dto.getEffectiveName();
+                if (filmName == null) {
+                    log.warn("Пропущен фильм filmId={} — отсутствует название (nameRu/nameEn/nameOriginal)", dto.getFilmId());
+                    continue;
+                }
+
                 boolean exists = filmRepository.findByFilmId(dto.getFilmId()).isPresent();
                 if (exists) {
                     log.info("Фильм с filmId={} уже существует, пропускаем", dto.getFilmId());
@@ -67,7 +73,7 @@ public class FilmController {
 
                 Film film = Film.builder()
                         .filmId(dto.getFilmId())
-                        .filmName(dto.getNameRu())
+                        .filmName(filmName)
                         .year(dto.getYear())
                         .rating(dto.getRating() != null ? BigDecimal.valueOf(dto.getRating()) : null)
                         .description(dto.getDescription())
