@@ -51,6 +51,9 @@ target/
 !.mvn/wrapper/maven-wrapper.jar
 .mvn/timing.properties
 
+# Secrets
+.env
+
 # Replit
 .cache/
 .local/
